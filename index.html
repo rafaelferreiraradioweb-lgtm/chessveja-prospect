@@ -26,12 +26,18 @@
         </div>
       </div>
 
-      <!-- Barra direta da Chave API (sem modal) -->
-      <div class="flex flex-wrap items-center gap-2 bg-[#0D0D0D] p-1.5 rounded-xl border border-neutral-800">
-        <span id="apiDot" class="w-2.5 h-2.5 rounded-full bg-red-500 ml-1.5"></span>
-        <input type="text" id="apiKeyDirectInput" placeholder="Cole sua chave API Gemini aqui..." class="bg-transparent text-xs text-white px-2 py-1 w-52 focus:outline-none" />
-        <button type="button" onclick="pasteFromClipboard()" class="px-2.5 py-1 rounded-lg text-xs bg-neutral-800 hover:bg-neutral-700 text-neutral-200">Colar</button>
-        <button type="button" onclick="saveDirectApiKey()" class="px-3 py-1 rounded-lg text-xs font-bold gold-bg">Salvar API</button>
+      <!-- Status da Chave API -->
+      <div class="flex flex-wrap items-center gap-2 bg-[#0D0D0D] p-1.5 rounded-xl border border-neutral-700">
+        <span id="apiDot" class="w-3 h-3 rounded-full bg-emerald-500 ml-1.5" title="Gemini Conectado"></span>
+        <input
+          type="password"
+          id="apiKeyDirectInput"
+          value="AQ.Ab8RN6K1tnGSJ1bKrpJlEuyxd"
+          oninput="autoSaveKey(this.value)"
+          placeholder="Chave API Gemini..."
+          class="bg-neutral-900 border border-neutral-700 rounded-lg text-xs text-white px-3 py-1.5 w-56 focus:outline-none focus:border-[#C9A227]"
+        />
+        <button type="button" onclick="saveDirectApiKey()" class="px-3 py-1.5 rounded-lg text-xs font-bold gold-bg">Salvar API</button>
       </div>
 
       <div class="flex items-center gap-2">
@@ -224,49 +230,179 @@
     </div>
   </div>
 
-  <div id="toast" class="fixed bottom-5 right-5 bg-[#C9A227] text-black font-semibold text-xs px-4 py-3 rounded-lg shadow-xl hidden z-50"></div>
+  <div id="toast" class="fixed bottom-5 right-5 bg-[#C9A227] text-black font-bold text-xs px-4 py-3 rounded-lg shadow-xl hidden z-50"></div>
 
   <script>
     const STORAGE_KEY = 'chessveja_prospect_db_v1';
     const API_STORAGE_KEY = 'chessveja_gemini_api_key';
-    let db = JSON.parse(localStorage.getItem(STORAGE_KEY)) || { pending: [], history: [] };
+    const DEFAULT_KEY = 'AQ.Ab8RN6K1tnGSJ1bKrpJlEuyxd';
+    let memoryApiKey = DEFAULT_KEY;
+    let db = { pending: [], history: [] };
     let activeReplyHandle = '';
 
+    try {
+      const savedDb = localStorage.getItem(STORAGE_KEY);
+      if (savedDb) db = JSON.parse(savedDb);
+    } catch (e) {}
+
     function saveDB() {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(db));
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(db)); } catch (e) {}
       updateBadges();
     }
 
-    function showToast(msg) {
+    function showToast(msg, isError) {
       const t = document.getElementById('toast');
       t.textContent = msg;
-      t.classList.remove('hidden');
-      setTimeout(() => t.classList.add('hidden'), 3000);
+      t.className = isError
+        ? 'fixed bottom-5 right-5 bg-red-600 text-white font-bold text-xs px-4 py-3 rounded-lg shadow-xl z-50'
+        : 'fixed bottom-5 right-5 bg-[#C9A227] text-black font-bold text-xs px-4 py-3 rounded-lg shadow-xl z-50';
+      setTimeout(() => { t.classList.add('hidden'); }, 3500);
+    }
+
+    function getApiKey() {
+      const inputVal = (document.getElementById('apiKeyDirectInput').value || '').trim();
+      if (inputVal.length > 15) return inputVal;
+      if (memoryApiKey.length > 15) return memoryApiKey;
+      try {
+        const stored = (localStorage.getItem(API_STORAGE_KEY) || '').trim();
+        if (stored.length > 15) return stored;
+      } catch (e) {}
+      return DEFAULT_KEY;
     }
 
     function checkApiStatus() {
-      const key = (localStorage.getItem(API_STORAGE_KEY) || '').trim();
+      const key = getApiKey();
       const dot = document.getElementById('apiDot');
       const input = document.getElementById('apiKeyDirectInput');
-      if (key.length > 20) {
-        dot.className = 'w-2.5 h-2.5 rounded-full bg-emerald-500 ml-1.5';
+      if (key.length > 15) {
+        dot.className = 'w-3 h-3 rounded-full bg-emerald-500 ml-1.5';
         input.value = key;
       } else {
-        dot.className = 'w-2.5 h-2.5 rounded-full bg-red-500 ml-1.5';
+        dot.className = 'w-3 h-3 rounded-full bg-red-500 ml-1.5';
       }
     }
 
-    async function pasteFromClipboard() {
-      try {
-        const text = await navigator.clipboard.readText();
-        document.getElementById('apiKeyDirectInput').value = text.trim();
-        showToast('Chave colada! Clique em Salvar API.');
-      } catch (e) {
-        document.getElementById('apiKeyDirectInput').focus();
-        showToast('Clique na caixa ao lado e aperte Ctrl+V.');
+    function autoSaveKey(val) {
+      const clean = (val || '').trim();
+      if (clean.length > 15) {
+        memoryApiKey = clean;
+        try { localStorage.setItem(API_STORAGE_KEY, clean); } catch (e) {}
+        document.getElementById('apiDot').className = 'w-3 h-3 rounded-full bg-emerald-500 ml-1.5';
       }
     }
 
     function saveDirectApiKey() {
-      const val = document.getElementById('apiKeyDirectInput').value.trim();
-      if (val.length < 20) return alert('Cole
+      const val = (document.getElementById('apiKeyDirectInput').value || '').trim();
+      if (val.length < 15) {
+        showToast('Chave inválida! Cole uma chave completa.', true);
+        return;
+      }
+      memoryApiKey = val;
+      try { localStorage.setItem(API_STORAGE_KEY, val); } catch (e) {}
+      checkApiStatus();
+      showToast('Chave API Gemini conectada com sucesso!');
+    }
+
+    function switchTab(tab) {
+      ['radar', 'qualify', 'approval', 'crm'].forEach(t => {
+        document.getElementById('view-' + t).classList.add('hidden');
+        document.getElementById('tab-' + t).className = 'px-4 py-2.5 text-sm font-medium border-b-2 border-transparent text-neutral-400 hover:text-white flex items-center gap-2';
+      });
+      document.getElementById('view-' + tab).classList.remove('hidden');
+      document.getElementById('tab-' + tab).className = 'px-4 py-2.5 text-sm font-semibold border-b-2 border-[#C9A227] text-[#C9A227] flex items-center gap-2';
+      if (tab === 'approval') renderApproval();
+      if (tab === 'crm') renderCRM();
+    }
+
+    function updateBadges() {
+      document.getElementById('badge-approval').textContent = db.pending.length;
+      document.getElementById('badge-crm').textContent = db.history.length;
+    }
+
+    function openXray(query) {
+      window.open('https://www.google.com/search?q=' + encodeURIComponent(query), '_blank');
+    }
+
+    function runCustomRadar() {
+      const q = document.getElementById('customRadarInput').value.trim();
+      if (!q) return showToast('Digite um termo para pesquisar.', true);
+      openXray('site:instagram.com ' + q);
+    }
+
+    function fillExample() {
+      document.getElementById('rawLeadsInput').value =
+        '@mariasilva_mcz - Mariana Silva - Mãe do Lucas (7 anos) e Sofia (10 anos). Maceió/AL.\n' +
+        '@colegiosantacecilia_mcz - Colégio Santa Cecília - Educação Infantil e Fundamental em Maceió.\n' +
+        '@carlos_xadrez - Carlos Eduardo - 42 anos, jogando no chess.com e querendo evoluir. São Paulo.\n' +
+        '@professor_xadrez_al - Aulas e torneios de xadrez em Alagoas';
+    }
+
+    async function analyzeBatchWithGemini() {
+      const apiKey = getApiKey();
+      const rawText = document.getElementById('rawLeadsInput').value.trim();
+      if (!rawText) return showToast('Cole pelo menos 1 perfil na caixa de texto.', true);
+
+      const focus = document.getElementById('batchFocus').value;
+      const note = document.getElementById('batchNote').value.trim();
+      const btn = document.getElementById('analyzeBtn');
+      btn.disabled = true;
+      btn.textContent = 'Analisando com Gemini AI...';
+
+      const existing = [
+        ...db.pending.map(p => p.handle.toLowerCase()),
+        ...db.history.map(h => h.handle.toLowerCase())
+      ];
+
+      const prompt = 'Você é assistente de prospecção do professor Rafael Ferreira (@aulasdexadrezemmaceio), instrutor de xadrez em Maceió/AL e online para todo o Brasil (5 a 50+ anos) e organizador do CEXM (Clube Escola de Xadrez Maceió). WhatsApp: (82) 99653-5079.\n' +
+        'Exclua concorrentes (outros professores/clubes de xadrez) e perfis já bloqueados: [' + existing.join(', ') + '].\n' +
+        'Classifique aprovados em: "Pais/Mães", "Aluno (Jovem/Adulto)" ou "Escola (Maceió)".\n' +
+        'Crie mensagens curtas, humanas e sem parecer robô, sempre dando opção de conversar no Direct ou chamar no WhatsApp (82) 99653-5079. Para escolas, ofereça escolher entre oficinas extracurriculares/projeto pedagógico pelo CEXM ou eventos/torneios internos.\n' +
+        'Responda APENAS JSON válido: {"total_encontrados":0,"aprovados":[{"handle":"@user","name":"Nome","category":"Categoria","city":"Cidade","reason":"Motivo","message":"Mensagem"}],"descartados":[{"handle":"@user","reason":"Motivo"}]}\n' +
+        'Foco: ' + focus + ' | Obs: ' + note + '\nDados:\n' + rawText;
+
+      try {
+        const res = await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=' + encodeURIComponent(apiKey), {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            contents: [{ parts: [{ text: prompt }] }],
+            generationConfig: { responseMimeType: 'application/json', temperature: 0.4 }
+          })
+        });
+
+        const data = await res.json();
+        if (data.error) throw new Error(data.error.message);
+
+        const result = JSON.parse(data.candidates[0].content.parts[0].text);
+        let added = 0;
+        (result.aprovados || []).forEach(item => {
+          const h = item.handle.startsWith('@') ? item.handle : '@' + item.handle;
+          if (!existing.includes(h.toLowerCase())) {
+            db.pending.push({ ...item, handle: h });
+            added++;
+          }
+        });
+
+        saveDB();
+        renderApproval();
+
+        const box = document.getElementById('roundSummaryBox');
+        box.classList.remove('hidden');
+        box.innerHTML = '<div class="font-bold gold-text mb-1">Resumo da Rodada:</div>' +
+          '<p>• Analisados: <strong>' + (result.total_encontrados || 0) + '</strong> | Aprovados: <strong class="text-emerald-400">' + added + '</strong> | Descartados: <strong>' + (result.descartados || []).length + '</strong></p>' +
+          (added > 0 ? '<button type="button" onclick="switchTab(\'approval\')" class="mt-3 gold-bg px-4 py-1.5 rounded-lg text-xs font-bold">Ir para Fila de Aprovação →</button>' : '');
+
+        document.getElementById('rawLeadsInput').value = '';
+        showToast(added + ' perfis enviados para aprovação!');
+      } catch (err) {
+        showToast('Erro na API Gemini: ' + err.message, true);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Analisar e Gerar Mensagens com IA';
+      }
+    }
+
+    function renderApproval() {
+      const el = document.getElementById('approvalList');
+      if (!db.pending.length) {
+        el.innerHTML = '<div class="col-span-2 card-bg rounded-xl p-8 text-center text-neutral-400 text-sm">Nenhum perfil pendente. Use a <strong>Aba 2
