@@ -3,110 +3,296 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Chessveja Prospect | Prospecção Inteligente de Xadrez</title>
+  <title>Chessveja Prospect AI</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
   <style>
-    body {
-      font-family: 'Inter', sans-serif;
-      background-color: #0D0D0D;
-      color: #F5F0E8;
-    }
+    body { font-family: 'Inter', sans-serif; background-color: #0D0D0D; color: #F5F0E8; }
     .gold-text { color: #C9A227; }
     .gold-bg { background-color: #C9A227; color: #0D0D0D; }
     .gold-bg:hover { background-color: #d8b236; }
-    .gold-border { border-color: #C9A227; }
     .card-bg { background-color: #161616; border: 1px solid #2A2A2A; }
-    ::-webkit-scrollbar { width: 8px; }
-    ::-webkit-scrollbar-track { background: #0D0D0D; }
-    ::-webkit-scrollbar-thumb { background: #333; border-radius: 4px; }
-    ::-webkit-scrollbar-thumb:hover { background: #C9A227; }
   </style>
 </head>
 <body class="min-h-screen flex flex-col">
 
-  <!-- Top Navbar -->
   <header class="border-b border-neutral-800 bg-[#121212] sticky top-0 z-30">
     <div class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-4">
       <div class="flex items-center gap-3">
-        <div class="w-10 h-10 rounded-lg gold-bg flex items-center justify-center font-bold text-xl shadow-md">
-          ♞
-        </div>
+        <div class="w-10 h-10 rounded-lg gold-bg flex items-center justify-center font-bold text-xl">♞</div>
         <div>
-          <h1 class="font-bold text-lg tracking-tight text-[#F5F0E8]">
-            Chessveja <span class="gold-text">Prospect AI</span>
-          </h1>
+          <h1 class="font-bold text-lg text-[#F5F0E8]">Chessveja <span class="gold-text">Prospect AI</span></h1>
           <p class="text-xs text-neutral-400">@aulasdexadrezemmaceio • CEXM • WhatsApp: (82) 99653-5079</p>
         </div>
       </div>
 
       <div class="flex items-center gap-2">
-        <button onclick="openApiModal()" id="apiStatusBtn" class="px-3 py-1.5 rounded-lg text-xs font-medium border border-neutral-700 hover:border-[#C9A227] transition flex items-center gap-2">
+        <button onclick="openApiModal()" class="px-3 py-1.5 rounded-lg text-xs font-medium border border-neutral-700 hover:border-[#C9A227] transition flex items-center gap-2">
           <span id="apiDot" class="w-2 h-2 rounded-full bg-red-500"></span>
           <span id="apiLabel">Configurar API Gemini</span>
         </button>
-        <button onclick="exportBackup()" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-neutral-800 hover:bg-neutral-700 text-neutral-200 transition">
-          Exportar Backup
-        </button>
-        <label class="px-3 py-1.5 rounded-lg text-xs font-medium bg-neutral-800 hover:bg-neutral-700 text-neutral-200 transition cursor-pointer">
+        <button onclick="exportBackup()" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-neutral-800 hover:bg-neutral-700 text-neutral-200">Exportar Backup</button>
+        <label class="px-3 py-1.5 rounded-lg text-xs font-medium bg-neutral-800 hover:bg-neutral-700 text-neutral-200 cursor-pointer">
           Importar
-          <input type="file" id="importInput" accept=".json" class="hidden" onchange="importBackup(event)" />
+          <input type="file" accept=".json" class="hidden" onchange="importBackup(event)" />
         </label>
       </div>
     </div>
 
-    <!-- Navigation Tabs -->
     <div class="max-w-7xl mx-auto px-4 flex gap-1 overflow-x-auto">
-      <button onclick="switchTab('radar')" id="tab-radar" class="tab-btn px-4 py-2.5 text-sm font-semibold border-b-2 border-[#C9A227] text-[#C9A227]">
-        1. Radar de Perfis (Busca)
+      <button onclick="switchTab('radar')" id="tab-radar" class="px-4 py-2.5 text-sm font-semibold border-b-2 border-[#C9A227] text-[#C9A227]">1. Radar de Perfis (Busca)</button>
+      <button onclick="switchTab('qualify')" id="tab-qualify" class="px-4 py-2.5 text-sm font-medium border-b-2 border-transparent text-neutral-400 hover:text-white">2. Filtrar Lote com IA</button>
+      <button onclick="switchTab('approval')" id="tab-approval" class="px-4 py-2.5 text-sm font-medium border-b-2 border-transparent text-neutral-400 hover:text-white flex items-center gap-2">
+        3. Fila de Aprovação <span id="badge-approval" class="px-2 py-0.5 text-xs rounded-full bg-[#C9A227] text-black font-bold">0</span>
       </button>
-      <button onclick="switchTab('qualify')" id="tab-qualify" class="tab-btn px-4 py-2.5 text-sm font-medium border-b-2 border-transparent text-neutral-400 hover:text-white">
-        2. Filtrar Lote com IA
-      </button>
-      <button onclick="switchTab('approval')" id="tab-approval" class="tab-btn px-4 py-2.5 text-sm font-medium border-b-2 border-transparent text-neutral-400 hover:text-white flex items-center gap-2">
-        3. Fila de Aprovação
-        <span id="badge-approval" class="px-2 py-0.5 text-xs rounded-full bg-[#C9A227] text-black font-bold">0</span>
-      </button>
-      <button onclick="switchTab('crm')" id="tab-crm" class="tab-btn px-4 py-2.5 text-sm font-medium border-b-2 border-transparent text-neutral-400 hover:text-white flex items-center gap-2">
-        4. Controle & Follow-up
-        <span id="badge-crm" class="px-2 py-0.5 text-xs rounded-full bg-neutral-800 text-neutral-300 font-bold">0</span>
+      <button onclick="switchTab('crm')" id="tab-crm" class="px-4 py-2.5 text-sm font-medium border-b-2 border-transparent text-neutral-400 hover:text-white flex items-center gap-2">
+        4. Controle & Follow-up <span id="badge-crm" class="px-2 py-0.5 text-xs rounded-full bg-neutral-800 text-neutral-300 font-bold">0</span>
       </button>
     </div>
   </header>
 
-  <!-- Main Content -->
   <main class="max-w-7xl w-full mx-auto px-4 py-6 flex-1">
 
-    <!-- TAB 1: RADAR DE PERFIS -->
+    <!-- ABA 1: RADAR -->
     <section id="view-radar" class="space-y-6">
       <div class="card-bg rounded-xl p-6">
         <h2 class="text-lg font-bold gold-text mb-1">Radar Inteligente de Perfis no Instagram</h2>
-        <p class="text-sm text-neutral-400 mb-5">
-          Clique nos botões abaixo para abrir buscas filtradas direto no Google/Instagram e encontrar pais, alunos (5 a 50+ anos) e escolas sem precisar usar robôs arriscados. Copie os perfis interessantes e leve para a <strong>Aba 2</strong>.
-        </p>
+        <p class="text-sm text-neutral-400 mb-5">Clique nos botões abaixo para abrir buscas filtradas direto no Google/Instagram e encontrar pais, alunos (5 a 50+ anos) e escolas. Copie os perfis interessantes e leve para a <strong>Aba 2</strong>.</p>
 
         <div class="grid md:grid-cols-3 gap-4">
-          <!-- Escolas Maceió -->
           <div class="p-4 rounded-xl bg-[#111] border border-neutral-800 flex flex-col justify-between">
             <div>
-              <span class="text-xs font-semibold uppercase tracking-wider px-2 py-0.5 rounded bg-amber-500/10 text-amber-400">Escolas • Maceió</span>
+              <span class="text-xs font-semibold uppercase px-2 py-0.5 rounded bg-amber-500/10 text-amber-400">Escolas • Maceió</span>
               <h3 class="font-bold text-base mt-2 text-white">Colégios e Escolas Particulares</h3>
               <p class="text-xs text-neutral-400 mt-1">Busca perfis de escolas infantis e ensino fundamental em Maceió para propor oficinas CEXM ou eventos.</p>
             </div>
             <div class="mt-4 space-y-2">
-              <button onclick="openXray('site:instagram.com \"escola\" \"Maceió\" \"educação infantil\"')" class="w-full py-2 px-3 rounded-lg bg-neutral-800 hover:bg-[#C9A227] hover:text-black text-xs font-semibold transition text-left flex justify-between items-center">
-                <span>Buscar Escolas Infantis Maceió</span>
-                <span>↗</span>
+              <button onclick="openXray('site:instagram.com escola Maceió educação infantil')" class="w-full py-2 px-3 rounded-lg bg-neutral-800 hover:bg-[#C9A227] hover:text-black text-xs font-semibold transition flex justify-between">
+                <span>Buscar Escolas Infantis Maceió</span><span>↗</span>
               </button>
-              <button onclick="openXray('site:instagram.com \"colégio\" \"Maceió\" \"matrículas\"')" class="w-full py-2 px-3 rounded-lg bg-neutral-800 hover:bg-[#C9A227] hover:text-black text-xs font-semibold transition text-left flex justify-between items-center">
-                <span>Buscar Colégios em Maceió</span>
-                <span>↗</span>
+              <button onclick="openXray('site:instagram.com colégio Maceió matrículas')" class="w-full py-2 px-3 rounded-lg bg-neutral-800 hover:bg-[#C9A227] hover:text-black text-xs font-semibold transition flex justify-between">
+                <span>Buscar Colégios em Maceió</span><span>↗</span>
               </button>
             </div>
           </div>
 
-          <!-- Pais e Mães Maceió -->
           <div class="p-4 rounded-xl bg-[#111] border border-neutral-800 flex flex-col justify-between">
             <div>
-              <span class="text-xs font-semibold uppercase tracking-wider px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-400">Pais e Mães • 5 a 15 anos</span>
-              <h3 class="font-bold text-
+              <span class="text-xs font-semibold uppercase px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-400">Pais e Mães • 5 a 15 anos</span>
+              <h3 class="font-bold text-base mt-2 text-white">Famílias em Maceió</h3>
+              <p class="text-xs text-neutral-400 mt-1">Encontra mães e pais ativos em Maceió que valorizam educação, esportes e desenvolvimento infantil.</p>
+            </div>
+            <div class="mt-4 space-y-2">
+              <button onclick="openXray('site:instagram.com mãe de Maceió')" class="w-full py-2 px-3 rounded-lg bg-neutral-800 hover:bg-[#C9A227] hover:text-black text-xs font-semibold transition flex justify-between">
+                <span>Perfis Mãe de... em Maceió</span><span>↗</span>
+              </button>
+              <button onclick="openXray('site:instagram.com pai de Maceió')" class="w-full py-2 px-3 rounded-lg bg-neutral-800 hover:bg-[#C9A227] hover:text-black text-xs font-semibold transition flex justify-between">
+                <span>Perfis Pai de... em Maceió</span><span>↗</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="p-4 rounded-xl bg-[#111] border border-neutral-800 flex flex-col justify-between">
+            <div>
+              <span class="text-xs font-semibold uppercase px-2 py-0.5 rounded bg-sky-500/10 text-sky-400">Online Brasil • 5 a 50+ anos</span>
+              <h3 class="font-bold text-base mt-2 text-white">Entusiastas e Jogadores de Xadrez</h3>
+              <p class="text-xs text-neutral-400 mt-1">Encontra pessoas que mencionam xadrez na bio ou comentam em páginas de xadrez no Brasil.</p>
+            </div>
+            <div class="mt-4 space-y-2">
+              <button onclick="openXray('site:instagram.com xadrez iniciante OR aprendendo')" class="w-full py-2 px-3 rounded-lg bg-neutral-800 hover:bg-[#C9A227] hover:text-black text-xs font-semibold transition flex justify-between">
+                <span>Iniciantes em Xadrez (Brasil)</span><span>↗</span>
+              </button>
+              <button onclick="openXray('site:instagram.com apaixonado por xadrez OR amo xadrez')" class="w-full py-2 px-3 rounded-lg bg-neutral-800 hover:bg-[#C9A227] hover:text-black text-xs font-semibold transition flex justify-between">
+                <span>Entusiastas de Xadrez (Adultos)</span><span>↗</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div class="mt-6 pt-5 border-t border-neutral-800">
+          <label class="block text-xs font-semibold text-neutral-300 mb-2">Busca Personalizada no Instagram (Digite palavra-chave + cidade ou interesse):</label>
+          <div class="flex flex-col sm:flex-row gap-2">
+            <input type="text" id="customRadarInput" placeholder="Ex: escola bilíngue Maceió ou mãe de menino Ponta Verde" class="flex-1 bg-[#0D0D0D] border border-neutral-700 rounded-lg px-3 py-2 text-sm text-white focus:border-[#C9A227]" />
+            <button onclick="runCustomRadar()" class="gold-bg px-5 py-2 rounded-lg text-sm font-bold">Pesquisar no Instagram ↗</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ABA 2: QUALIFICAR COM IA -->
+    <section id="view-qualify" class="hidden space-y-6">
+      <div class="card-bg rounded-xl p-6">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+          <div>
+            <h2 class="text-lg font-bold gold-text">Qualificar Lote de Candidatos com Gemini AI</h2>
+            <p class="text-xs text-neutral-400">Cole abaixo os perfis copiados do Instagram. A IA filtra concorrentes, evita duplicados e cria mensagens personalizadas.</p>
+          </div>
+          <span class="text-xs px-2.5 py-1 rounded bg-neutral-800 text-neutral-300">Lote recomendado: até 10 perfis</span>
+        </div>
+
+        <div class="grid md:grid-cols-3 gap-4 mb-4">
+          <div>
+            <label class="block text-xs font-medium text-neutral-400 mb-1">Foco deste lote:</label>
+            <select id="batchFocus" class="w-full bg-[#0D0D0D] border border-neutral-700 rounded-lg px-3 py-2 text-sm text-white">
+              <option value="auto">Detectar automaticamente</option>
+              <option value="pais">Pais e Mães (Crianças/Jovens)</option>
+              <option value="adultos">Jovens e Adultos (até 50+ anos)</option>
+              <option value="escolas">Escolas Particulares em Maceió</option>
+            </select>
+          </div>
+          <div class="md:col-span-2">
+            <label class="block text-xs font-medium text-neutral-400 mb-1">Observação extra (opcional):</label>
+            <input type="text" id="batchNote" placeholder="Ex: Comentaram em post de escola em Maceió" class="w-full bg-[#0D0D0D] border border-neutral-700 rounded-lg px-3 py-2 text-sm text-white" />
+          </div>
+        </div>
+
+        <textarea id="rawLeadsInput" rows="7" placeholder="Cole aqui os perfis do Instagram (@usuario, nome e bio)..." class="w-full bg-[#0D0D0D] border border-neutral-700 rounded-xl p-4 text-sm text-white focus:border-[#C9A227]"></textarea>
+
+        <div class="mt-4 flex flex-wrap items-center justify-between gap-3">
+          <button onclick="fillExample()" class="text-xs text-neutral-400 hover:text-[#C9A227] underline">Preencher com exemplo de teste</button>
+          <button onclick="analyzeBatchWithGemini()" id="analyzeBtn" class="gold-bg px-6 py-2.5 rounded-lg text-sm font-bold">Analisar e Gerar Mensagens com IA</button>
+        </div>
+
+        <div id="roundSummaryBox" class="hidden mt-6 p-4 rounded-xl bg-[#111] border border-[#C9A227]/40 text-sm"></div>
+      </div>
+    </section>
+
+    <!-- ABA 3: FILA DE APROVAÇÃO -->
+    <section id="view-approval" class="hidden space-y-4">
+      <div class="flex items-center justify-between">
+        <div>
+          <h2 class="text-lg font-bold gold-text">Fila de Aprovação Manual</h2>
+          <p class="text-xs text-neutral-400">Clique em <strong>Copiar & Abrir Instagram</strong>, cole no Direct e marque como <strong>Enviado</strong>.</p>
+        </div>
+        <button onclick="clearPending()" class="text-xs text-neutral-400 hover:text-red-400">Limpar pendentes</button>
+      </div>
+      <div id="approvalList" class="grid md:grid-cols-2 gap-4"></div>
+    </section>
+
+    <!-- ABA 4: CRM -->
+    <section id="view-crm" class="hidden space-y-4">
+      <div class="card-bg rounded-xl p-5">
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+          <div>
+            <h2 class="text-lg font-bold gold-text">Lista de Controle & Follow-up</h2>
+            <p class="text-xs text-neutral-400">Perfis já abordados ficam bloqueados contra repetição.</p>
+          </div>
+          <select id="crmFilter" onchange="renderCRM()" class="bg-[#0D0D0D] border border-neutral-700 rounded-lg px-3 py-1.5 text-xs text-white">
+            <option value="all">Todos</option>
+            <option value="sent">Aguardando Resposta</option>
+            <option value="replied">Respondeu</option>
+            <option value="scheduled">Agendou / Fechou</option>
+            <option value="rejected">Encerrado</option>
+          </select>
+        </div>
+
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-5" id="crmStats"></div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-sm">
+            <thead>
+              <tr class="border-b border-neutral-800 text-xs text-neutral-400 uppercase">
+                <th class="py-2.5 px-3">Perfil / Nome</th>
+                <th class="py-2.5 px-3">Categoria</th>
+                <th class="py-2.5 px-3">Status</th>
+                <th class="py-2.5 px-3">Data</th>
+                <th class="py-2.5 px-3 text-right">Ações</th>
+              </tr>
+            </thead>
+            <tbody id="crmTableBody" class="divide-y divide-neutral-800/70"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Modal API -->
+  <div id="apiModal" class="fixed inset-0 bg-black/80 hidden items-center justify-center p-4 z-50">
+    <div class="card-bg rounded-xl max-w-md w-full p-6 space-y-4">
+      <h3 class="text-lg font-bold gold-text">Conectar API do Google Gemini</h3>
+      <p class="text-xs text-neutral-300">Cole sua chave do Google AI Studio (começa com AQ. ou AIza). Ela fica salva apenas no seu navegador.</p>
+      <input type="password" id="geminiKeyInput" placeholder="Cole sua chave aqui..." class="w-full bg-[#0D0D0D] border border-neutral-700 rounded-lg px-3 py-2 text-sm text-white" />
+      <div class="flex justify-end gap-2">
+        <button onclick="closeApiModal()" class="px-4 py-2 rounded-lg text-xs bg-neutral-800 text-neutral-300">Cancelar</button>
+        <button onclick="saveApiKey()" class="px-4 py-2 rounded-lg text-xs font-bold gold-bg">Salvar Chave</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Follow-up -->
+  <div id="replyModal" class="fixed inset-0 bg-black/80 hidden items-center justify-center p-4 z-50">
+    <div class="card-bg rounded-xl max-w-lg w-full p-6 space-y-4">
+      <h3 class="text-lg font-bold gold-text" id="replyModalTitle">Follow-up</h3>
+      <p class="text-xs text-neutral-400" id="replyModalDesc"></p>
+      <textarea id="replyModalText" rows="5" class="w-full bg-[#0D0D0D] border border-neutral-700 rounded-lg p-3 text-sm text-white"></textarea>
+      <div class="flex justify-between gap-2">
+        <button onclick="closeReplyModal()" class="px-4 py-2 rounded-lg text-xs bg-neutral-800 text-neutral-300">Fechar</button>
+        <button onclick="copyReplyAndOpenIg()" class="px-4 py-2 rounded-lg text-xs font-bold gold-bg">Copiar & Abrir Instagram ↗</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="fixed bottom-5 right-5 bg-[#C9A227] text-black font-semibold text-xs px-4 py-3 rounded-lg shadow-xl hidden z-50"></div>
+
+  <script>
+    const STORAGE_KEY = 'chessveja_prospect_db_v1';
+    const API_STORAGE_KEY = 'chessveja_gemini_api_key';
+    let db = JSON.parse(localStorage.getItem(STORAGE_KEY)) || { pending: [], history: [] };
+    let activeReplyHandle = '';
+
+    function saveDB() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(db));
+      updateBadges();
+    }
+
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.classList.remove('hidden');
+      setTimeout(() => t.classList.add('hidden'), 3000);
+    }
+
+    function checkApiStatus() {
+      const key = (localStorage.getItem(API_STORAGE_KEY) || '').trim();
+      const dot = document.getElementById('apiDot');
+      const label = document.getElementById('apiLabel');
+      if (key.length > 20) {
+        dot.className = 'w-2 h-2 rounded-full bg-emerald-500';
+        label.textContent = 'Gemini Conectado';
+      } else {
+        dot.className = 'w-2 h-2 rounded-full bg-red-500';
+        label.textContent = 'Configurar API Gemini';
+      }
+    }
+
+    function openApiModal() {
+      document.getElementById('geminiKeyInput').value = localStorage.getItem(API_STORAGE_KEY) || '';
+      document.getElementById('apiModal').classList.remove('hidden');
+      document.getElementById('apiModal').classList.add('flex');
+    }
+
+    function closeApiModal() {
+      document.getElementById('apiModal').classList.add('hidden');
+      document.getElementById('apiModal').classList.remove('flex');
+    }
+
+    function saveApiKey() {
+      const val = document.getElementById('geminiKeyInput').value.trim();
+      if (!val) return alert('Cole uma chave válida.');
+      localStorage.setItem(API_STORAGE_KEY, val);
+      checkApiStatus();
+      closeApiModal();
+      showToast('Chave salva com sucesso!');
+    }
+
+    function switchTab(tab) {
+      ['radar', 'qualify', 'approval', 'crm'].forEach(t => {
+        document.getElementById('view-' + t).classList.add('hidden');
+        const btn = document.getElementById('tab-' + t);
+        btn.className = 'px-4 py-2.5 text-sm font-medium border-b-2 border-transparent text-neutral-400 hover:text-white flex items-center gap-2';
+      });
+      document.getElementById('view-' + tab).classList.remove('hidden');
+      document.getElementById('tab-' + tab).className = 'px-4 py-2.5 text-sm font-semibold border-b-2 border-[#C9A227] text-[#C9A227] flex items-center gap-2';
+      if (tab === 'approval') renderApproval();
+      if (tab === 'crm') render
